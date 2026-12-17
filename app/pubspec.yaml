@@ -16,12 +16,12 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   # 狀態管理：ChangeNotifier + provider（簡單做法）。
-  provider: ^6.1.5
+  provider: ^6.1.6
   # HTTP 與 WebSocket。
-  http: ^1.6.0
+  http: ^1.7.0
   web_socket_channel: ^3.0.3
   # request_id 用 UUID v4。
-  uuid: ^4.5.1
+  uuid: ^4.7.0
   # 登入 token：手機存 Keychain／Keystore（T1：不用 shared_preferences）。
   flutter_secure_storage: ^11.2.0
   # 網頁版把 token 存在瀏覽器 localStorage（區網 http 不是安全環境，無法用 WebCrypto）。
@@ -29,7 +29,7 @@ dependencies:
   # 偏好設定（語言、漲跌顏色）；不是帳，也不放 token（T1）。
   shared_preferences: ^2.5.6
   # 牛、圖示、場景是 cow-ui 匯出的 SVG，執行時讀（T3；ceo 2026-10-02：不在建置時轉換）。
-  flutter_svg: ^2.5.1
+  flutter_svg: ^2.6.0
   # 牧場場景（D4、T3）：牛走動（A-11）、轉身（A-07）。版本同 T2 的測試版。
   flame: 1.38.2
   # Apple／Google 登入（備份、找回牧場；研究筆記 docs/research/2026-10-app-sign-in.md）。版本釘死：Google 每次登入
@@ -37,7 +37,7 @@ dependencies:
   # 一註冊就載 Google 的腳本；這三個就是 google_sign_in 7.2.0 用的版本。
   sign_in_with_apple: 8.2.0
   google_sign_in_android: 7.2.20
-  google_sign_in_ios: 6.4.0
+  google_sign_in_ios: 6.4.1
   google_sign_in_platform_interface: 3.1.0
 
 dev_dependencies:
