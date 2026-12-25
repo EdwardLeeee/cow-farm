@@ -11,7 +11,7 @@
 #   scripts/pg.sh destroy   刪除容器、資料卷與密碼檔（所有遊戲資料都會消失；要輸入 DESTROY 確認，或加 --yes）
 #
 # 設計
-# - 容器名 cowfarm-pg，資料放 named volume cowfarm-pgdata，--memory 256m（這台電腦 2026-09-30 因記憶體耗盡當機過）。
+# - 容器名 cowfarm-pg，資料放 named volume cowfarm-pgdata。
 # - --network host，PostgreSQL 只聽 127.0.0.1:55433：不經過 rootless 的轉發代理，也不對區網開放（區網只開 API 的 8787）。
 # - 密碼每台電腦產生一次，只放在 pg.env；本腳本不會把密碼印出來。
 # - 容器資料夾：~/.config/cow-farm/containers-storage.conf 存在就自動用（CONTAINERS_STORAGE_CONF；自己設了就照自己的）。
@@ -27,12 +27,10 @@ ENV_FILE="$CONF_DIR/pg.env"
 if [ -z "${CONTAINERS_STORAGE_CONF:-}" ] && [ -f "$CONF_DIR/containers-storage.conf" ]; then
   export CONTAINERS_STORAGE_CONF="$CONF_DIR/containers-storage.conf"
 fi
-MIN_AVAILABLE_MB="${COWFARM_MIN_AVAILABLE_MB:-1000}"  # 使用者 2026-10-03：不到 1 GB 才等
 
 exists_container() { podman container exists "$NAME"; }
 exists_volume() { podman volume exists "$VOLUME"; }
 running() { [ "$(podman inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null || echo false)" = "true" ]; }
-available_mb() { free -m | awk '/^Mem:/ {print $7}'; }
 
 wait_ready() {
   for _ in $(seq 1 120); do
@@ -44,15 +42,6 @@ wait_ready() {
   done
   echo "等了 60 秒還沒就緒；看 podman logs $NAME" >&2
   return 1
-}
-
-check_memory() {
-  local avail
-  avail="$(available_mb)"
-  if [ "${FORCE:-0}" != "1" ] && [ "$avail" -lt "$MIN_AVAILABLE_MB" ]; then
-    echo "可用記憶體只有 ${avail} MB（< ${MIN_AVAILABLE_MB} MB），先不啟動。關掉一些程式再試，或加 --force。" >&2
-    exit 3
-  fi
 }
 
 write_env() {
@@ -77,7 +66,6 @@ cmd_up() {
     if running; then
       echo "$NAME 已經在跑"
     else
-      check_memory
       podman start "$NAME" >/dev/null
       echo "啟動既有容器 $NAME"
     fi
@@ -92,16 +80,14 @@ cmd_up() {
     fi
     write_env
   fi
-  check_memory
   podman image exists "$IMAGE" || podman pull "$IMAGE"
   podman run -d --name "$NAME" --network host \
-    --memory 256m --memory-swap 256m \
     -v "$VOLUME":/var/lib/postgresql/data \
     --env-file "$ENV_FILE" -e POSTGRES_USER=cowfarm -e POSTGRES_DB=cowfarm \
     "$IMAGE" \
     -c listen_addresses=127.0.0.1 -c port="$PORT" \
     -c shared_buffers=64MB -c max_connections=30 >/dev/null
-  echo "建立容器 $NAME（資料卷 $VOLUME，--memory 256m）"
+  echo "建立容器 $NAME（資料卷 $VOLUME）"
   wait_ready
   podman exec "$NAME" postgres --version
 }
@@ -173,13 +159,6 @@ cmd_destroy() {
   if exists_volume; then podman volume rm "$VOLUME" >/dev/null && echo "刪除資料卷 $VOLUME"; fi
   if [ -f "$ENV_FILE" ]; then rm -f "$ENV_FILE" && echo "刪除密碼檔 $ENV_FILE"; fi
 }
-
-ARGS=()
-FORCE=0
-for a in "$@"; do
-  if [ "$a" = "--force" ]; then FORCE=1; else ARGS+=("$a"); fi
-done
-set -- "${ARGS[@]+"${ARGS[@]}"}"
 
 case "${1:-}" in
   up) cmd_up ;;

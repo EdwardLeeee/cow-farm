@@ -26,10 +26,7 @@ python3 -m unittest
 
 # 2. 全部情境（36 個）。v0.2.1 實測：一次一個、nice 19，20:13–20:32 共約 19 分鐘；
 #    10,000 人 30 天那個 493 秒、單一行程最多約 260 MB。
-#    這台電腦 2026-09-30 因記憶體用光當機過：先看 free -m，available 少於 1000 MB 就等一下（使用者 2026-10-03 從 2000 改成 1000）；
-#    用 systemd-run 限制記憶體，一次只跑一個：
-free -m
-systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 nice -n 19 python3 -m sim.run --force --jobs 1
+nice -n 19 python3 -m sim.run --force --jobs 1
 
 #    只跑一部分：名稱包含指定文字（逗號分隔）
 python3 -m sim.run --only base_100,whale_10_ --force
@@ -45,7 +42,7 @@ python3 -m sim.slipcheck
 python3 -m sim.unitprice
 
 # 4. 畫圖（寫 out/*.png；約 10 秒）
-systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 python3 -m sim.plots
+python3 -m sim.plots
 ```
 
 - 不需要安裝任何套件：引擎只用標準函式庫；畫圖用系統上的 matplotlib 3.8（Ubuntu 套件），中文字型用 Noto Sans CJK TC。

@@ -108,18 +108,14 @@
 
 ## 指令
 
-這台電腦記憶體有限：`flutter test`、`flutter build web`、headless Chromium 之前先看 `free -m`，
-available 少於 1000 MB 就等（使用者 2026-10-03）；指令用 `systemd-run` 限制記憶體，一次只跑一個。
-
 ```bash
 cd app
 F=~/development/flutter/bin/flutter
-LIMIT="systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0"
 
-$LIMIT $F --suppress-analytics pub get
-$LIMIT $F --suppress-analytics analyze
-$LIMIT $F --suppress-analytics test --concurrency=1
-$LIMIT $F --suppress-analytics build web --release --no-wasm-dry-run   # 輸出在 app/build/web
+$F --suppress-analytics pub get
+$F --suppress-analytics analyze
+$F --suppress-analytics test
+$F --suppress-analytics build web --release --no-wasm-dry-run   # 輸出在 app/build/web
 ```
 
 - 這台請一定加 `--no-wasm-dry-run`（原因見 `docs/research/tech-stack/flutter-findings.md`）。
@@ -144,7 +140,7 @@ $LIMIT $F --suppress-analytics build web --release --no-wasm-dry-run   # 輸出�
 
 ```bash
 cd app
-$LIMIT $F --suppress-analytics test --dart-define=SHOTS=1 --dart-define=SHOTS_DIR=build/shots/<PR 編號> \
+$F --suppress-analytics test --dart-define=SHOTS=1 --dart-define=SHOTS_DIR=build/shots/<PR 編號> \
   test/pages/shots_test.dart          # 其他語言加 --dart-define=SHOTS_LANGS=zh-Hant,en,th；只拍某些加 SHOTS_ONLY=S01,S02-03
 python3 tool/shots_compare.py build/shots/<PR 編號>   # 左邊設計稿、右邊 app，寫到 build/shots/<PR 編號>/compare/
 ```
@@ -174,9 +170,7 @@ python3 tool/shots_compare.py build/shots/<PR 編號>   # 左邊設計稿、右�
 - 在真的伺服器上跑（同源 `/`，伺服器設 `COWFARM_WEB_DIR=app/build/web`）：
 
   ```bash
-  free -m   # available ≥ 1000 MB 再跑
   PLAYWRIGHT_MODULE=~/Desktop/connect4-web2-worktrees/mobile/frontend/node_modules/playwright \
-    systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 \
     node app/tool/walk.cjs http://127.0.0.1:8787/ app/test_shots/v02
   ```
 

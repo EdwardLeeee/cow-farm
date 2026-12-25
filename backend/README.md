@@ -45,10 +45,7 @@ v0.1 的資料庫不相容，見「從舊資料庫升級」。
 
 ## 2. PostgreSQL
 
-**記憶體安全**（這台電腦 2026-09-30 因記憶體耗盡當機過）：先看 `free -m`，available 少於 1000 MB 就等一下（使用者 2026-10-03 從 2000 MB 改成 1000 MB）。`pg.sh up` 也會檢查（加 `--force` 可以略過）。
-
 ```bash
-free -m
 scripts/pg.sh up        # 第一次：產生密碼檔、建立容器 cowfarm-pg 與資料卷 cowfarm-pgdata；之後：啟動既有容器
 scripts/pg.sh status    # 狀態與記憶體
 scripts/pg.sh stop      # 停止（資料留著；再 up 就回來）
@@ -58,7 +55,7 @@ scripts/pg.sh resetdb [名稱]      # 清掉一個資料庫重建成空的（預
 scripts/pg.sh destroy   # 刪除容器、資料卷與密碼檔（所有遊戲資料消失；要輸入 DESTROY）
 ```
 
-- 容器：`postgres:17`，`--memory 256m`，`--network host`，只聽 `127.0.0.1:55433`（不對區網開放）。
+- 容器：`postgres:17`，`--network host`，只聽 `127.0.0.1:55433`（不對區網開放）。
 - 密碼：每台電腦第一次 `up` 時隨機產生，存在 `~/.config/cow-farm/pg.env`（權限 600，不進 repo）。伺服器自己會讀這個檔；也可以用環境變數 `COWFARM_PG_DSN` 指定別的資料庫。
 - 密碼只在第一次建立資料卷時設定。如果資料卷還在、密碼檔不見了，`up` 會停下來：找回 `pg.env`，或 `destroy` 重來。
 - 容器資料夾：2026-10-08 搬到新電腦後，podman 預設的 `~/.local/share/containers` 記著舊電腦的使用者（`/home/oracle`），開不起來。牛市牧場改用自己的容器資料夾，設定在 `~/.config/cow-farm/containers-storage.conf`（不動使用者原本的容器）。`pg.sh` 看到這個檔就自動帶 `CONTAINERS_STORAGE_CONF`；自己下 podman 指令時要在前面加 `CONTAINERS_STORAGE_CONF=~/.config/cow-farm/containers-storage.conf`，不然看不到 `cowfarm-pg`。
@@ -68,14 +65,14 @@ scripts/pg.sh destroy   # 刪除容器、資料卷與密碼檔（所有遊戲資
 伺服器聽 `0.0.0.0:8787`，同一個 Wi-Fi 的 iPhone 可以連進來。
 
 ```bash
-# 試玩：倍率 144（遊戲 1 天 = 現實 10 分鐘），在背景跑，記憶體限制 1500 MB
+# 試玩：倍率 144（遊戲 1 天 = 現實 10 分鐘），在背景跑
 scripts/serve.sh start 144
 scripts/serve.sh status   # PID、記憶體、/healthz
 scripts/serve.sh logs     # 最後 50 行日誌（~/.cache/cow-farm/server.log）
 scripts/serve.sh stop     # 用 PID 停止
 
 # 或在前景跑（Ctrl-C 停止）
-COWFARM_TIME_SCALE=144 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 .venv/bin/python -m server
+COWFARM_TIME_SCALE=144 .venv/bin/python -m server
 ```
 
 加上網頁版（`app/build/web` 由 app 那邊用 `flutter build web` 產生；資料夾不存在時伺服器照常啟動，只是 `/` 沒有網頁）：
@@ -174,9 +171,8 @@ M4 以前的伺服器沒有 Apple、Google 的設定：綁定和找回回 `sign_
 ## 4. 測試
 
 ```bash
-free -m    # available ≥ 1000 MB 再跑；試玩或長時間跑的時候用 scripts/pg.sh status 看 PostgreSQL 的記憶體（上限 256 MB，大部分是可回收的檔案快取）
 scripts/pg.sh up
-systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 .venv/bin/python -m pytest -q
+.venv/bin/python -m pytest -q
 ```
 
 約 4 分鐘。會建立 `cowfarm_test_*` 資料庫（每次重建），不會碰到試玩用的 `cowfarm` 資料庫；沒有資料庫時，需要資料庫的測試會 skip。
