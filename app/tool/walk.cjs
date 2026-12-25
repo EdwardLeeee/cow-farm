@@ -10,9 +10,7 @@
 // 做法：打開 Flutter 網頁版的無障礙樹（flt-semantics），照按鈕的名字操作。正式畫面的分頁、配種頁上面的
 // 「自己配種／借種」、紀錄頁上面的「圖鑑／排行榜」都是按鈕。頂列的金幣沒有名字，讀「設定」前面最後一個數字。
 // 用法（Node 18+；Playwright 只讀借用 connect4 已安裝的套件，瀏覽器用 ~/.cache/ms-playwright）：
-//   free -m   # available ≥ 1000 MB 再跑
 //   PLAYWRIGHT_MODULE=~/Desktop/connect4-web2-worktrees/mobile/frontend/node_modules/playwright \
-//     systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 \
 //     node app/tool/walk.cjs http://127.0.0.1:8790/ app/build/walk
 // 每次都用新的瀏覽器設定檔，所以伺服器上會多一個新的牧場（從 S02 取名開始）。不要對試玩的 8787 跑。
 // 倍率 144 時整趟約 5–10 分鐘（大部分在等牛奶、稻米長出來換錢）。

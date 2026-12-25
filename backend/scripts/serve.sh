@@ -6,7 +6,6 @@
 #   scripts/serve.sh status         PID、記憶體、/healthz
 #   scripts/serve.sh logs           看最後 50 行日誌
 #
-# 用 systemd-run --scope 限制記憶體 1500 MB、不用 swap（這台電腦 2026-09-30 因記憶體耗盡當機過）。
 # PID 與日誌放在 ~/.cache/cow-farm/（COWFARM_RUN_DIR 可以換，例如同時跑第二台驗證用的伺服器：
 #   COWFARM_RUN_DIR=/tmp/cowfarm-verify COWFARM_PORT=8789 COWFARM_PG_DSN=... scripts/serve.sh start 144）。
 # 前景執行（看得到日誌）用：cd backend && .venv/bin/python -m server
@@ -25,14 +24,8 @@ case "${1:-}" in
 start)
   if alive; then echo "已經在跑（PID $(cat "$PID_FILE")）"; exit 0; fi
   if [ -n "${2:-}" ]; then export COWFARM_TIME_SCALE="$2"; fi
-  avail="$(free -m | awk '/^Mem:/ {print $7}')"
-  if [ "$avail" -lt 1000 ] && [ "${COWFARM_FORCE:-0}" != "1" ]; then  # 使用者 2026-10-03：不到 1 GB 才等
-    echo "可用記憶體只有 ${avail} MB（< 1000 MB），先不啟動；確定要跑就加 COWFARM_FORCE=1" >&2
-    exit 3
-  fi
   cd "$HERE"
-  nohup systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 \
-    .venv/bin/python -m server >>"$LOG_FILE" 2>&1 &
+  nohup .venv/bin/python -m server >>"$LOG_FILE" 2>&1 &
   echo $! >"$PID_FILE"
   for _ in $(seq 1 40); do
     if curl -fsS "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1; then break; fi
@@ -65,7 +58,7 @@ logs)
   tail -n 50 "$LOG_FILE"
   ;;
 *)
-  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
   ;;
 esac
